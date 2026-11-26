@@ -1,0 +1,6 @@
+flask
+flask-cors
+fpdf
+requests
+werkzeug
+gunicorn

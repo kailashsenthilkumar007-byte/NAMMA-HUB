@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+venv/
+.env
+hub_meta.json
+uploads/*
+archived_uploads/*
+forms_out/*
+!uploads/.gitkeep
+!archived_uploads/.gitkeep
+!forms_out/.gitkeep

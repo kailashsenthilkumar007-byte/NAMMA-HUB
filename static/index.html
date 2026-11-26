@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Namma Hub — Role-Protected Workspace</title>
+  <link rel="manifest" href="/manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f172a;
+      --emerald: #059669;
+      --crimson: #dc2626;
+      --amber: #d97706;
+    }
+
+    * { box-sizing: border-box; }
+
+    @keyframes enterSmooth {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 94px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 840px; margin: 0 auto; padding: 20px 16px; }
+
+    .auth-card {
+      max-width: 440px;
+      margin: 40px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+      animation: enterSmooth 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .auth-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .auth-sub { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
+
+    .auth-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .auth-nav button {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .auth-nav button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .robot-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+    }
+
+    .robot-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .robot-label input { width: 17px; height: 17px; accent-color: var(--emerald); cursor: pointer; }
+
+    .robot-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      flex-wrap: wrap;
+    }
+
+    .brand-h { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .role-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .role-pill.admin {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .mode-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .mode-chip.online {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05); }
+    .kpi-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { margin-top: 4px; font-size: 21px; font-weight: 700; color: var(--text); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      animation: enterSmooth 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      margin-bottom: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .card-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg button.active-off { background: var(--amber); color: #ffffff; }
+    .seg button.active-on { background: var(--emerald); color: #ffffff; }
+
+    .endpoint-box {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    @media (max-width: 540px) { .endpoint-box { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+
+    .qr-wrap { background: #ffffff; padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
+
+    .url-box {
+      margin-top: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .stack { display: grid; gap: 10px; margin-top: 14px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) { .row-2 { grid-template-columns: 1fr; } }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.985); }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-crimson { background: var(--crimson); color: #ffffff; }
+    .btn-soft { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+
+    .section-lbl { margin: 18px 0 8px; font-size: 14px; font-weight: 700; }
+
+    .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .list-item a { color: var(--emerald); font-size: 13px; font-weight: 700; text-decoration: none; }
+    .list-item a:hover { text-decoration: underline; }
+    .submeta { margin-top: 3px; font-size: 12px; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .alert-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      animation: enterSmooth 0.22s ease;
+    }
+
+    .alert-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--amber); }
+    .alert-msg { margin-top: 4px; font-size: 14px; }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 800px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-around;
+      padding: 5px;
+      gap: 4px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.10);
+      z-index: 20;
+    }
+
+    .bottom-nav button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .bottom-nav button.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- AUTHENTICATION GATE -->
+  <div id="auth-view" class="container">
+    <div class="auth-card">
+      <h1 class="auth-title">Namma Hub</h1>
+      <p class="auth-sub">First verified sign-up becomes ADMIN • Refresh locks session</p>
+
+      <div class="auth-nav">
+        <button id="auth-btn-login" class="active" onclick="setAuthMode('login')">Sign In</button>
+        <button id="auth-btn-signup" onclick="setAuthMode('signup')">Sign Up</button>
+        <button id="auth-btn-forgot" onclick="setAuthMode('forgot')">Forgot Password</button>
+      </div>
+
+      <!-- SIGN IN -->
+      <div id="form-login" class="stack" style="margin-top:0;">
+        <input id="login-email" type="email" placeholder="Email Address" autocomplete="off" />
+        <input id="login-pass" type="password" placeholder="Password" autocomplete="new-password" />
+        <div class="robot-box">
+          <label class="robot-label">
+            <input id="login-robot" type="checkbox" onchange="issueCaptcha('login', this.checked)" />
+            <span>I'm not a robot</span>
+          </label>
+          <span class="robot-tag">VERIFIED</span>
+        </div>
+        <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+      </div>
+
+      <!-- SIGN UP + OTP -->
+      <div id="form-signup" class="stack" style="display:none; margin-top:0;">
+        <input id="su-name" placeholder="Full Name" />
+        <input id="su-email" type="email" placeholder="Email Address" />
+        <input id="su-pass" type="password" placeholder="Create Password (min 6 chars)" />
+        <div class="robot-box">
+          <label class="robot-label">
+            <input id="su-robot" type="checkbox" onchange="issueCaptcha('signup', this.checked)" />
+            <span>I'm not a robot</span>
+          </label>
+          <span class="robot-tag">VERIFIED</span>
+        </div>
+        <button class="btn btn-emerald" onclick="sendSignupOtp()">Send Email OTP</button>
+
+        <div id="su-otp-box" class="stack" style="margin-top:6px;">
+          <input id="su-otp" placeholder="Enter OTP" maxlength="6" />
+          <button class="btn btn-primary" onclick="confirmSignupOtp()">Verify OTP & Create Account</button>
+        </div>
+      </div>
+
+      <!-- FORGOT PASSWORD + OTP -->
+      <div id="form-forgot" class="stack" style="display:none; margin-top:0;">
+        <input id="fp-email" type="email" placeholder="Registered Email Address" />
+        <div class="robot-box">
+          <label class="robot-label">
+            <input id="fp-robot" type="checkbox" onchange="issueCaptcha('forgot', this.checked)" />
+            <span>I'm not a robot</span>
+          </label>
+          <span class="robot-tag">VERIFIED</span>
+        </div>
+        <button class="btn btn-primary" onclick="sendResetOtp()">Send Reset OTP</button>
+
+        <div id="fp-reset-box" class="stack" style="margin-top:6px;">
+          <input id="fp-otp" placeholder="Enter OTP" maxlength="6" />
+          <input id="fp-new-pass" type="password" placeholder="New Password (min 6 chars)" />
+          <button class="btn btn-emerald" onclick="confirmPasswordReset()">Reset Password</button>
+        </div>
+      </div>
+
+      <div id="auth-msg" class="feedback">Sign in or create your account.</div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="app-view" class="container" style="display:none;">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-h">Namma Hub</h1>
+        <p class="brand-p" id="user-banner">Session Active</p>
+      </div>
+      <div class="topbar-right">
+        <span id="role-badge" class="role-pill">USER</span>
+        <span id="supabase-badge" class="role-pill">Supabase: Local Backup</span>
+        <div id="mode-badge" class="mode-chip">OFFLINE</div>
+        <button class="btn btn-soft btn-sm" onclick="doLogout()">Logout</button>
+      </div>
+    </header>
+
+    <section class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-title">Shared Files</div>
+        <div class="kpi-value" id="k-files">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">Blood Donors</div>
+        <div class="kpi-value" id="k-donors">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">Active Alerts</div>
+        <div class="kpi-value" id="k-alerts">0</div>
+      </div>
+      <div class="kpi" id="kpi-admin-card">
+        <div class="kpi-title">Admin Records</div>
+        <div class="kpi-value" id="k-forms">0</div>
+      </div>
+    </section>
+
+    <!-- 1. ALERTS -->
+    <section id="pane-alerts" class="pane active">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Local Alerts</h2>
+            <p>Weather, power shutdown, and community safety notices.</p>
+          </div>
+        </div>
+        <div id="admin-alert-creator" class="stack" style="display:none; margin-top:0; margin-bottom:14px;">
+          <select id="al-cat">
+            <option>EB Power Shutdown</option>
+            <option>Heavy Rain / Flood</option>
+            <option>Heatwave Advisory</option>
+            <option>Cyclone / Strong Winds</option>
+            <option>Water Supply Disruption</option>
+            <option>Road / Traffic Block</option>
+            <option>Medical / Health Camp</option>
+            <option>Public Safety Notice</option>
+          </select>
+          <input id="al-msg" placeholder="Admin: Enter alert message to broadcast..." />
+          <button class="btn btn-crimson" onclick="postAlert()">Publish Alert</button>
+        </div>
+        <div id="al-feed"></div>
+      </div>
+    </section>
+
+    <!-- 2. ONLINE / OFFLINE FILE TRANSFER -->
+    <section id="pane-drop" class="pane">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Online & Offline File Transfer</h2>
+            <p>Use <strong>OFFLINE</strong> on same Wi-Fi or <strong>ONLINE</strong> via <code>cloudflared</code> for long-distance friends.</p>
+          </div>
+          <div class="seg">
+            <button id="m-off" class="active-off" onclick="setMode('offline')">OFFLINE</button>
+            <button id="m-on" onclick="setMode('online')">ONLINE</button>
+          </div>
+        </div>
+
+        <div class="endpoint-box">
+          <div class="qr-wrap" id="qr-target"></div>
+          <div>
+            <div class="kpi-title">Active Mode: <strong id="mode-label">OFFLINE</strong></div>
+            <div class="url-box" id="endpoint-url">Loading...</div>
+            <div id="online-url-panel" style="display:none; margin-top:10px;">
+              <input id="tunnel-url-input" placeholder="Admin: Paste https://xxxx.trycloudflare.com URL" />
+              <button class="btn btn-emerald btn-sm" style="margin-top:6px;" onclick="saveTunnelUrl()">Save Online URL</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="row-2">
+            <input id="f-sender" placeholder="Sender Name" />
+            <input id="f-receiver" placeholder="Receiver Email/Name (or All Receivers)" />
+          </div>
+          <div class="row-2">
+            <input type="file" id="f-file" />
+            <button class="btn btn-primary" onclick="uploadAndSend()">Upload & Send</button>
+          </div>
+          <div id="file-msg" class="feedback">Enter your friend's email/name in Receiver to target them, or leave All Receivers.</div>
+        </div>
+
+        <div class="section-lbl">Available Files</div>
+        <ul class="list" id="list-active"></ul>
+
+        <div id="admin-archive-section" style="display:none;">
+          <div class="section-lbl">Admin Archive & Recovery</div>
+          <ul class="list" id="list-archived"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BLOOD DONOR & EMERGENCY SOS QR -->
+    <section id="pane-blood" class="pane">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Blood Donor Directory & Emergency QR</h2>
+            <p>Register blood donors and generate an emergency medical QR card.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="row-2">
+            <input id="bd-name" placeholder="Donor Full Name" />
+            <input id="bd-group" placeholder="Blood Group (e.g., O+, A-, B+)" />
+          </div>
+          <div class="row-2">
+            <input id="bd-phone" placeholder="Contact Phone Number" />
+            <input id="bd-loc" placeholder="Area / City" />
+          </div>
+          <button class="btn btn-crimson" onclick="addBloodDonor()">Add Blood Donor</button>
+        </div>
+
+        <div class="section-lbl">Registered Blood Donors</div>
+        <ul class="list" id="list-donors"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Emergency Medical QR Card</h2>
+            <p>Scannable emergency card for quick first-aid reference.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <input id="sos-name" placeholder="Patient Full Name" />
+          <input id="sos-blood" placeholder="Blood Group (e.g., O+)" />
+          <input id="sos-allergy" placeholder="Allergies / Medical Notes" />
+          <input id="sos-phone" placeholder="Emergency Contact Number" />
+          <button class="btn btn-primary" onclick="buildSosQr()">Generate Emergency QR</button>
+        </div>
+        <div id="sos-card" class="endpoint-box" style="display:none; margin-top:14px;">
+          <div class="qr-wrap" id="sos-qr"></div>
+          <div id="sos-info" style="font-size:13px; line-height:1.6;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VOICE ASSISTANT -->
+    <section id="pane-voice" class="pane">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Voice Assistant</h2>
+            <p>Speak or type quick commands for alerts, transfers, or blood donor info.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <button class="btn btn-emerald" onclick="startMic()">Speak Command</button>
+          <input id="voice-cmd-input" placeholder="Type command (e.g., blood donor, alert, file transfer)" />
+          <button class="btn btn-primary" onclick="sendVoiceCommand(document.getElementById('voice-cmd-input').value)">Run Command</button>
+          <div id="voice-in" class="feedback">Input: —</div>
+          <div id="voice-out" class="feedback" style="font-weight:600;">Response: —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ADMIN-ONLY CONSOLE -->
+    <section id="pane-admin" class="pane">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Admin Bank & Confidential Records</h2>
+            <p>Restricted strictly to ADMIN — generates sealed PDF records and syncs to Supabase.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <select id="frm-cat">
+            <option>Bank Account Balance Statement</option>
+            <option>Bank Challan / Transfer Record</option>
+            <option>Official Certificate Application</option>
+            <option>Confidential Financial Ledger</option>
+          </select>
+          <div class="row-2">
+            <input id="frm-name" placeholder="Account Holder / Applicant Name" />
+            <input id="frm-dob" placeholder="Date of Birth (DD/MM/YYYY)" />
+          </div>
+          <div class="row-2">
+            <input id="frm-acc" placeholder="Account / Reference Number" />
+            <input id="frm-bal" placeholder="Balance / Important Amount" />
+          </div>
+          <div class="row-2">
+            <input id="frm-phone" placeholder="Mobile Number" />
+            <input id="frm-purpose" placeholder="Purpose / Notes" />
+          </div>
+          <textarea id="frm-addr" placeholder="Address / Remarks"></textarea>
+          <button class="btn btn-emerald" onclick="generatePdfForm()">Generate Sealed Admin PDF</button>
+        </div>
+        <div id="frm-out" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Registered Users & Security Audit Log</h2>
+            <p>Admin-only visibility into user accounts and actions.</p>
+          </div>
+        </div>
+        <div class="section-lbl">Users</div>
+        <ul class="list" id="list-users"></ul>
+        <div class="section-lbl">Recent Audit Logs</div>
+        <ul class="list" id="list-logs" style="margin-top:8px;"></ul>
+      </div>
+    </section>
+
+    <nav class="bottom-nav">
+      <button class="active" onclick="selectPane('alerts', this)">Alerts</button>
+      <button onclick="selectPane('drop', this)">Transfer</button>
+      <button onclick="selectPane('blood', this)">Blood & SOS</button>
+      <button onclick="selectPane('voice', this)">Voice</button>
+      <button id="nav-admin-btn" style="display:none;" onclick="selectPane('admin', this)">Admin Vault</button>
+    </nav>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    let currentRole = "USER";
+    let mode = "offline";
+    let offlineUrl = window.location.origin;
+    let onlineUrl = "";
+    const tokens = { login: "", signup: "", forgot: "" };
+
+    function setAuthMsg(msg) {
+      document.getElementById("auth-msg").textContent = msg;
+    }
+
+    function setAuthMode(tab) {
+      document.getElementById("auth-btn-login").className = tab === "login" ? "active" : "";
+      document.getElementById("auth-btn-signup").className = tab === "signup" ? "active" : "";
+      document.getElementById("auth-btn-forgot").className = tab === "forgot" ? "active" : "";
+
+      document.getElementById("form-login").style.display = tab === "login" ? "grid" : "none";
+      document.getElementById("form-signup").style.display = tab === "signup" ? "grid" : "none";
+      document.getElementById("form-forgot").style.display = tab === "forgot" ? "grid" : "none";
+    }
+
+    async function issueCaptcha(flow, checked) {
+      if (!checked) {
+        tokens[flow] = "";
+        return;
+      }
+      try {
+        const res = await fetch("/api/captcha/challenge").then((r) => r.json());
+        tokens[flow] = res.captcha_token || "";
+      } catch (_) {
+        setAuthMsg("Could not verify human check.");
+      }
+    }
+
+    async function doLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-pass").value;
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, captcha_token: tokens.login })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthMsg(data.error || "Sign in failed.");
+
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-robot").checked = false;
+      tokens.login = "";
+      openWorkspace(data.user);
+    }
+
+    async function sendSignupOtp() {
+      const name = document.getElementById("su-name").value.trim();
+      const email = document.getElementById("su-email").value.trim();
+      const password = document.getElementById("su-pass").value;
+      const res = await fetch("/api/auth/signup-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password, captcha_token: tokens.signup })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthMsg(data.error || "Could not generate OTP.");
+      document.getElementById("su-otp").focus();
+      setAuthMsg(data.message || "Enter OTP below.");
+    }
+
+    async function confirmSignupOtp() {
+      const email = document.getElementById("su-email").value.trim();
+      const otp = document.getElementById("su-otp").value.trim();
+      const res = await fetch("/api/auth/signup-verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthMsg(data.error || "OTP verification failed.");
+
+      document.getElementById("su-pass").value = "";
+      document.getElementById("su-otp").value = "";
+      document.getElementById("su-robot").checked = false;
+      tokens.signup = "";
+      setAuthMode("login");
+      document.getElementById("login-email").value = data.email || email;
+      setAuthMsg(data.message || "Account verified. Sign in now.");
+    }
+
+    async function sendResetOtp() {
+      const email = document.getElementById("fp-email").value.trim();
+      const res = await fetch("/api/auth/forgot-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, captcha_token: tokens.forgot })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthMsg(data.error || "Could not send reset OTP.");
+      document.getElementById("fp-otp").focus();
+      setAuthMsg(data.message || "Enter OTP and new password below.");
+    }
+
+    async function confirmPasswordReset() {
+      const email = document.getElementById("fp-email").value.trim();
+      const otp = document.getElementById("fp-otp").value.trim();
+      const new_password = document.getElementById("fp-new-pass").value;
+      const res = await fetch("/api/auth/forgot-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp, new_password })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthMsg(data.error || "Password reset failed.");
+
+      document.getElementById("fp-otp").value = "";
+      document.getElementById("fp-new-pass").value = "";
+      document.getElementById("fp-robot").checked = false;
+      tokens.forgot = "";
+      setAuthMode("login");
+      document.getElementById("login-email").value = data.email || email;
+      setAuthMsg(data.message || "Password reset. Sign in now.");
+    }
+
+    function applyRolePermissions(role) {
+      currentRole = role === "ADMIN" ? "ADMIN" : "USER";
+      const isAdmin = currentRole === "ADMIN";
+
+      const badge = document.getElementById("role-badge");
+      badge.textContent = currentRole;
+      badge.className = "role-pill " + (isAdmin ? "admin" : "");
+
+      document.getElementById("admin-alert-creator").style.display = isAdmin ? "grid" : "none";
+      document.getElementById("online-url-panel").style.display = (isAdmin && mode === "online") ? "block" : "none";
+      document.getElementById("admin-archive-section").style.display = isAdmin ? "block" : "none";
+      document.getElementById("nav-admin-btn").style.display = isAdmin ? "block" : "none";
+      document.getElementById("kpi-admin-card").style.display = isAdmin ? "block" : "none";
+
+      if (!isAdmin && document.getElementById("pane-admin").classList.contains("active")) {
+        const firstBtn = document.querySelector(".bottom-nav button");
+        selectPane("alerts", firstBtn);
+      }
+    }
+
+    function openWorkspace(user) {
+      document.getElementById("auth-view").style.display = "none";
+      document.getElementById("app-view").style.display = "block";
+      document.getElementById("user-banner").textContent =
+        `${user?.name || "User"} (${user?.email || ""})`;
+      if (!document.getElementById("f-sender").value) {
+        document.getElementById("f-sender").value = user?.name || "";
+      }
+      applyRolePermissions(user?.role || "USER");
+      setMode("offline");
+      syncWorkspace();
+    }
+
+    function lockScreen(msg) {
+      document.getElementById("app-view").style.display = "none";
+      document.getElementById("auth-view").style.display = "block";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-robot").checked = false;
+      tokens.login = "";
+      if (msg) setAuthMsg(msg);
+    }
+
+    async function doLogout() {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      lockScreen("Signed out. Enter your password to sign in again.");
+    }
+
+    window.addEventListener("pagehide", () => {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/auth/logout");
+      } else {
+        fetch("/api/auth/logout", { method: "POST", keepalive: true }).catch(() => {});
+      }
+    });
+
+    function selectPane(name, btn) {
+      document.querySelectorAll(".pane").forEach((p) => p.classList.remove("active"));
+      document.querySelectorAll(".bottom-nav button").forEach((b) => b.classList.remove("active"));
+      document.getElementById("pane-" + name).classList.add("active");
+      if (btn) btn.classList.add("active");
+      syncWorkspace();
+    }
+
+    function setMode(next) {
+      mode = next === "online" ? "online" : "offline";
+      const isOn = mode === "online";
+      const chip = document.getElementById("mode-badge");
+      chip.textContent = isOn ? "ONLINE" : "OFFLINE";
+      chip.className = "mode-chip " + (isOn ? "online" : "");
+
+      document.getElementById("mode-label").textContent = isOn ? "ONLINE" : "OFFLINE";
+      document.getElementById("m-off").className = !isOn ? "active-off" : "";
+      document.getElementById("m-on").className = isOn ? "active-on" : "";
+      document.getElementById("online-url-panel").style.display = (isOn && currentRole === "ADMIN") ? "block" : "none";
+      renderEndpoint();
+    }
+
+    function renderEndpoint() {
+      const url = mode === "online" ? (onlineUrl || "Online tunnel URL not set yet") : offlineUrl;
+      document.getElementById("endpoint-url").textContent = url;
+      const qr = document.getElementById("qr-target");
+      qr.innerHTML = "";
+      if (url.startsWith("http")) {
+        new QRCode(qr, { text: url, width: 112, height: 112 });
+      }
+    }
+
+    async function saveTunnelUrl() {
+      const val = document.getElementById("tunnel-url-input").value.trim();
+      const res = await fetch("/api/network-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ online_url: val })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || "Failed to save URL.");
+      onlineUrl = val;
+      renderEndpoint();
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("/api/dashboard");
+        if (res.status === 401) return lockScreen("Session locked. Sign in again.");
+        const d = await res.json();
+        applyRolePermissions(d.role || currentRole);
+        if (d.offline_url) offlineUrl = d.offline_url;
+        onlineUrl = d.online_url || "";
+        document.getElementById("tunnel-url-input").value = onlineUrl;
+        document.getElementById("k-files").textContent = d.files_count ?? 0;
+        document.getElementById("k-donors").textContent = d.donors_count ?? 0;
+        document.getElementById("k-alerts").textContent = d.alerts_count ?? 0;
+        document.getElementById("k-forms").textContent = d.forms_count ?? 0;
+        document.getElementById("supabase-badge").textContent =
+          d.supabase_configured ? `Supabase: ${d.supabase_table}` : "Supabase: Local Backup";
+        renderEndpoint();
+      } catch (_) {}
+    }
+
+    async function uploadAndSend() {
+      const fileEl = document.getElementById("f-file");
+      if (!fileEl.files || !fileEl.files[0]) {
+        document.getElementById("file-msg").textContent = "Select a file first.";
+        return;
+      }
+      const sender = document.getElementById("f-sender").value.trim() || "Sender";
+      const receiver = document.getElementById("f-receiver").value.trim() || "All Receivers";
+      const fd = new FormData();
+      fd.append("file", fileEl.files[0]);
+      fd.append("sender", sender);
+      fd.append("receiver", receiver);
+
+      const res = await fetch("/api/files", { method: "POST", body: fd });
+      if (res.status === 401) return lockScreen("Session locked. Sign in again.");
+      if (res.ok) {
+        document.getElementById("file-msg").textContent = `Sent '${fileEl.files[0].name}' to ${receiver}.`;
+        fileEl.value = "";
+        syncWorkspace();
+      }
+    }
+
+    async function markReceived(encName) {
+      const filename = decodeURIComponent(encName);
+      const rec = document.getElementById("f-receiver").value.trim() || "Receiver";
+      await fetch("/api/files/receive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename, received_by: rec })
+      });
+      syncWorkspace();
+    }
+
+    async function archiveFile(encName) {
+      const res = await fetch("/api/files/archive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: decodeURIComponent(encName) })
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.error || "Admin only.");
+      }
+      syncWorkspace();
+    }
+
+    async function recoverFile(encName, encSender, encReceiver) {
+      const res = await fetch("/api/files/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: decodeURIComponent(encName),
+          sender: decodeURIComponent(encSender),
+          receiver: decodeURIComponent(encReceiver)
+        })
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.error || "Admin only.");
+      }
+      syncWorkspace();
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch("/api/files");
+        if (res.status === 401) return;
+        const data = await res.json();
+        const activeList = document.getElementById("list-active");
+        const archList = document.getElementById("list-archived");
+
+        if (!data.files || data.files.length === 0) {
+          activeList.innerHTML = `<li class="list-item"><span class="submeta">No files shared yet.</span></li>`;
+        } else {
+          activeList.innerHTML = data.files.map((item) => {
+            const enc = encodeURIComponent(item.filename);
+            const st = item.received_by
+              ? `<span class="badge">Received by ${item.received_by}</span>`
+              : `<span class="badge">${item.status || "Pending Receive"}</span>`;
+            const archiveBtn = currentRole === "ADMIN"
+              ? `<button class="btn btn-soft btn-sm" onclick="archiveFile('${enc}')">Archive</button>`
+              : "";
+            return `
+              <li class="list-item">
+                <div>
+                  <a href="/downloads/${enc}">${item.filename}</a>${st}
+                  <div class="submeta">Sender: <strong>${item.sender}</strong> → Receiver: <strong>${item.receiver}</strong> ${item.sent_at ? "• " + item.sent_at : ""}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-emerald btn-sm" onclick="markReceived('${enc}')">Receive</button>
+                  <a class="btn btn-primary btn-sm" href="/downloads/${enc}">Download</a>
+                  ${archiveBtn}
+                </div>
+              </li>
+            `;
+          }).join("");
+        }
+
+        if (currentRole === "ADMIN") {
+          if (!data.archived || data.archived.length === 0) {
+            archList.innerHTML = `<li class="list-item"><span class="submeta">No archived files.</span></li>`;
+          } else {
+            archList.innerHTML = data.archived.map((item) => `
+              <li class="list-item">
+                <div>
+                  <strong style="font-size:13px;">${item.filename}</strong>
+                  <div class="submeta">From ${item.sender} → ${item.receiver} • Archived ${item.archived_at}</div>
+                </div>
+                <button class="btn btn-emerald btn-sm" onclick="recoverFile('${encodeURIComponent(item.filename)}','${encodeURIComponent(item.sender)}','${encodeURIComponent(item.receiver)}')">Recover</button>
+              </li>
+            `).join("");
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function addBloodDonor() {
+      const payload = {
+        donor_name: document.getElementById("bd-name").value.trim(),
+        blood_group: document.getElementById("bd-group").value.trim(),
+        phone: document.getElementById("bd-phone").value.trim(),
+        location: document.getElementById("bd-loc").value.trim()
+      };
+      const res = await fetch("/api/blood-donors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || "Could not add donor.");
+      document.getElementById("bd-name").value = "";
+      document.getElementById("bd-group").value = "";
+      document.getElementById("bd-phone").value = "";
+      document.getElementById("bd-loc").value = "";
+      syncWorkspace();
+    }
+
+    async function loadBloodDonors() {
+      try {
+        const res = await fetch("/api/blood-donors");
+        if (res.status === 401) return;
+        const data = await res.json();
+        const el = document.getElementById("list-donors");
+        if (!data.donors || data.donors.length === 0) {
+          el.innerHTML = `<li class="list-item"><span class="submeta">No blood donors registered yet.</span></li>`;
+          return;
+        }
+        el.innerHTML = data.donors.map((d) => `
+          <li class="list-item">
+            <div>
+              <strong style="font-size:13px;">${d.donor_name}</strong>
+              <span class="badge">${d.blood_group}</span>
+              <div class="submeta">Phone: <strong>${d.phone}</strong> • ${d.location}</div>
+            </div>
+          </li>
+        `).join("");
+      } catch (_) {}
+    }
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        document.getElementById("voice-out").textContent = "Response: Speech recognition not supported in this browser. Type a command below.";
+        return;
+      }
+      try {
+        const rec = new SR();
+        rec.lang = "en-IN";
+        document.getElementById("voice-in").textContent = "Input: Listening...";
+        rec.onresult = (e) => sendVoiceCommand(e.results[0][0].transcript);
+        rec.onerror = (e) => {
+          document.getElementById("voice-out").textContent = `Response: Mic error (${e.error}). Type a command below.`;
+        };
+        rec.start();
+      } catch (err) {
+        document.getElementById("voice-out").textContent = `Response: ${err.message}`;
+      }
+    }
+
+    async function sendVoiceCommand(text) {
+      const clean = (text || "").trim();
+      document.getElementById("voice-in").textContent = "Input: " + (clean || "—");
+      const res = await fetch("/api/voice-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean })
+      }).then((r) => r.json());
+      document.getElementById("voice-out").textContent = "Response: " + res.reply;
+      if ("speechSynthesis" in window && clean) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(res.reply));
+      }
+    }
+
+    async function buildSosQr() {
+      const payload = {
+        name: document.getElementById("sos-name").value,
+        blood: document.getElementById("sos-blood").value,
+        allergy: document.getElementById("sos-allergy").value,
+        phone: document.getElementById("sos-phone").value
+      };
+      const res = await fetch("/api/emergency-card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then((r) => r.json());
+      document.getElementById("sos-card").style.display = "grid";
+      const box = document.getElementById("sos-qr");
+      box.innerHTML = "";
+      new QRCode(box, { text: res.qr_payload, width: 128, height: 128 });
+      const s = res.summary || {};
+      document.getElementById("sos-info").innerHTML = `
+        <div><strong>Name:</strong> ${s.name}</div>
+        <div><strong>Blood Group:</strong> ${s.blood}</div>
+        <div><strong>Allergies / Notes:</strong> ${s.allergy}</div>
+        <div><strong>Emergency Contact:</strong> ${s.phone}</div>
+      `;
+    }
+
+    async function postAlert() {
+      const msg = document.getElementById("al-msg").value.trim();
+      if (!msg) return;
+      const res = await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: document.getElementById("al-cat").value, msg })
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.error || "Only Admin can post alerts.");
+      }
+      document.getElementById("al-msg").value = "";
+      syncWorkspace();
+    }
+
+    async function loadAlerts() {
+      try {
+        const res = await fetch("/api/alerts");
+        if (res.status === 401) return;
+        const data = await res.json();
+        document.getElementById("al-feed").innerHTML = (data.alerts || []).map((a) => `
+          <div class="alert-box">
+            <div class="alert-cat">${a.type}</div>
+            <div class="alert-msg">${a.msg}</div>
+          </div>
+        `).join("");
+      } catch (_) {}
+    }
+
+    async function generatePdfForm() {
+      const payload = {
+        form_type: document.getElementById("frm-cat").value,
+        full_name: document.getElementById("frm-name").value,
+        dob: document.getElementById("frm-dob").value,
+        account_or_ref: document.getElementById("frm-acc").value,
+        balance_or_amount: document.getElementById("frm-bal").value,
+        phone: document.getElementById("frm-phone").value,
+        purpose: document.getElementById("frm-purpose").value,
+        address: document.getElementById("frm-addr").value
+      };
+      const res = await fetch("/api/generate-form", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || "Admin only.");
+      document.getElementById("frm-out").innerHTML =
+        `<a href="${data.pdf_url}" style="color:#059669; font-weight:700;">Download Sealed Admin PDF (Ref: ${data.ref_no})</a>`;
+      loadDashboard();
+    }
+
+    async function loadAdminOverview() {
+      if (currentRole !== "ADMIN") return;
+      try {
+        const res = await fetch("/api/admin/overview");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("list-users").innerHTML = (d.users || []).map((u) => `
+          <li class="list-item">
+            <div>
+              <strong>${u.name}</strong> (${u.email}) <span class="badge">${u.role}</span>
+              <div class="submeta">Joined: ${u.created_at || "—"}</div>
+            </div>
+          </li>
+        `).join("");
+        document.getElementById("list-logs").innerHTML = (d.audit_logs || []).map((l) => `
+          <li class="list-item">
+            <div>
+              <strong style="font-size:12px;">[${l.action}]</strong> ${l.detail}
+              <div class="submeta">${l.actor} (${l.role}) • ${l.time}</div>
+            </div>
+          </li>
+        `).join("");
+      } catch (_) {}
+    }
+
+    function syncWorkspace() {
+      loadDashboard();
+      loadAlerts();
+      loadFiles();
+      loadBloodDonors();
+      loadAdminOverview();
+    }
+
+    lockScreen("Sign in or create your account.");
+  </script>
+</body>
+</html>
